@@ -142,7 +142,7 @@ new_gh
 jq '.state = "MERGED"' "$GH_DIR/pr.json" > "$GH_DIR/pr.tmp" && mv "$GH_DIR/pr.tmp" "$GH_DIR/pr.json"
 await 'git push'
 silent "merged-pr"
-calls | grep -q '^api' && fail "merged-pr" "polled a merged PR"
+grep -q '^api' < <(calls) && fail "merged-pr" "polled a merged PR"
 pass "merged-pr-silent"
 
 # --- Test 5: pending -> settled with bot feedback -> wake with only new bot items ---
@@ -196,7 +196,7 @@ mkdir -p "$DATA/sessions"
 jq -n '{sha:"0000000", pid:0, wakes:2}' > "$(watcher_file)"
 await 'git push' CLAUDE_WATCHDOG_AWAIT_MAX_ROUNDS=2
 silent "round-cap"
-calls | grep -q '^api' && fail "round-cap" "polled past the cap"
+grep -q '^api' < <(calls) && fail "round-cap" "polled past the cap"
 grep -q 'round cap' "$LOG" || fail "round-cap" "no log line"
 pass "round-cap-stops-loop"
 rm -f "$(watcher_file)"
@@ -207,7 +207,7 @@ mkdir -p "$DATA/sessions"
 jq -n --arg sha "$SHA" --argjson pid $$ '{sha:$sha, pid:$pid, wakes:0}' > "$(watcher_file)"
 await 'gh pr create --fill'
 silent "dedup"
-calls | grep -q '^api' && fail "dedup" "second watcher polled"
+grep -q '^api' < <(calls) && fail "dedup" "second watcher polled"
 pass "live-watcher-dedups"
 rm -f "$(watcher_file)"
 
@@ -269,7 +269,7 @@ await 'git push'
 : > "$GH_DIR/calls"
 await 'git push'
 silent "handled-head"
-calls | grep -q '^api' && fail "handled-head" "re-polled a handled head"
+grep -q '^api' < <(calls) && fail "handled-head" "re-polled a handled head"
 [ "$(jq -r .wakes "$(watcher_file)")" = 1 ] || fail "handled-head" "wake count moved: $(cat "$(watcher_file)")"
 pass "handled-head-not-rewoken"
 
@@ -316,7 +316,7 @@ mkdir -p "$DATA/sessions"
 touch "$(watcher_file).lock"
 await 'git push'
 silent "live-lock"
-calls | grep -q '^api' && fail "live-lock" "polled without the lock"
+grep -q '^api' < <(calls) && fail "live-lock" "polled without the lock"
 pass "lock-stale-takeover-and-live-wait"
 
 # --- Test 20: a status that just completed is not settled until it has been quiet ---

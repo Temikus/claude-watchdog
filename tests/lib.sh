@@ -130,7 +130,7 @@ outcome() {
   local out="$1" rc="$2"
   if [ "$rc" -ne 0 ]; then
     echo "ERR:$rc"
-  elif printf '%s' "$out" | grep -q -e '"decision":"block"' -e '"additionalContext"'; then
+  elif grep -q -e '"decision":"block"' -e '"additionalContext"' <<<"$out"; then
     echo BLOCK
   else
     echo SKIP

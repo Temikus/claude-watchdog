@@ -39,7 +39,7 @@ if [ -f "$f" ]; then
   grep -qF "$HEADER" "$f" || { echo "FAIL: condensed file missing the final-message header" >&2; rc=1; }
   grep -qF "$FINAL_TEXT" "$f" || { echo "FAIL: final assistant message not in condensed file" >&2; rc=1; }
   # must be the tail, after the tool traffic - not buried mid-transcript
-  tail -3 "$f" | grep -qF "$FINAL_TEXT" || { tail -5 "$f"; echo "FAIL: final message is not at the end of the file" >&2; rc=1; }
+  grep -qF "$FINAL_TEXT" < <(tail -3 "$f") || { tail -5 "$f"; echo "FAIL: final message is not at the end of the file" >&2; rc=1; }
   grep -qF "$HEADER" "$prompt" || { echo "FAIL: $HEADER undocumented in $prompt" >&2; rc=1; }
   if [ "$rc" = "0" ]; then echo "PASS: $HEADER"; fi
 fi
@@ -75,9 +75,9 @@ skill="skills/analyze-session/SKILL.md"
 check_no_bash_pattern() { # check_no_bash_pattern <file> <field>
   local file="$1" field="$2"
   local line; line=$(grep -m1 "^${field}:" "$file")
-  if echo "$line" | grep -q 'Bash('; then
+  if grep -q 'Bash(' <<<"$line"; then
     echo "FAIL: $file $field grants Bash with a permission-rule pattern, which frontmatter does not honour: $line" >&2; rc=1
-  elif ! echo "$line" | grep -qE '(^|, )Bash(,|$)'; then
+  elif ! grep -qE '(^|, )Bash(,|$)' <<<"$line"; then
     echo "FAIL: $file $field does not grant plain Bash: $line" >&2; rc=1
   else
     echo "PASS: $file $field grants plain Bash, no pattern"
@@ -136,7 +136,7 @@ run_hook "$sid4" "$(stop_payload "$sid4" "$tp4" "$cwd")" > /dev/null
 reason=$STOP_TEXT
 # Every trailer line, not just the first: with only Co-Authored-By passed, the
 # analyzer took the Claude-Session line it saw elsewhere as a mismatch.
-if echo "$reason" | grep -qF "Session attribution: model Opus 5.5 (1M context), commit trailer lines: $TRAILER; Claude-Session: https://claude.ai/code/session_x"; then
+if grep -qF "Session attribution: model Opus 5.5 (1M context), commit trailer lines: $TRAILER; Claude-Session: https://claude.ai/code/session_x" <<<"$reason"; then
   echo "PASS: spawn prompt carries the session's model and trailer"
 else
   echo "$reason" | grep -i attribution >&2 || true
@@ -146,7 +146,7 @@ check_rule_present "$prompt" "Session attribution:" "the session-attribution inp
 
 sid5="attribution-none-$$"
 run_hook "$sid5" "$(stop_payload "$sid5" "$TMPROOT/rounds.jsonl" "$cwd")" > /dev/null
-if printf '%s' "$STOP_TEXT" | grep -qF 'Session attribution'; then
+if grep -qF 'Session attribution' <<<"$STOP_TEXT"; then
   echo "FAIL: attribution line emitted with nothing to report" >&2; rc=1
 else
   echo "PASS: no attribution line when the transcript names no model"
