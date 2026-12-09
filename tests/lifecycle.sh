@@ -278,7 +278,7 @@ sid="life-hold-badts-fresh-$$"
 printf 'not-a-timestamp\n' > "$SESSIONS/pending-${sid}"
 oc=$(hold_run "$sid" CLAUDE_WATCHDOG_HOLD_TTL_SECONDS=600)
 [ "$oc" = "BLOCK" ] || { cat "$LOG"; fail "hold-mtime-fallback-fresh" "expected BLOCK, got $oc"; }
-sed -n '2p' "$SESSIONS/pending-${sid}" | grep -qx 'nudged' || fail "hold-mtime-fallback-fresh" "sentinel not marked nudged"
+grep -qx 'nudged' < <(sed -n '2p' "$SESSIONS/pending-${sid}") || fail "hold-mtime-fallback-fresh" "sentinel not marked nudged"
 
 new_case
 sid="life-hold-badts-stale-$$"
@@ -300,7 +300,7 @@ else
   chmod 444 "$SESSIONS/pending-${sid}"
   oc=$(hold_run "$sid" CLAUDE_WATCHDOG_HOLD_TTL_SECONDS=600)
   [ "$oc" = "BLOCK" ] || { cat "$LOG"; fail "hold-nudge-write-failure" "expected BLOCK, got $oc"; }
-  sed -n '2p' "$SESSIONS/pending-${sid}" | grep -qx 'nudged' && fail "hold-nudge-write-failure" "sentinel was rewritten after all"
+  grep -qx 'nudged' < <(sed -n '2p' "$SESSIONS/pending-${sid}") && fail "hold-nudge-write-failure" "sentinel was rewritten after all"
   # The override is lost, so the same prompt blocks again; the TTL is the backstop.
   oc=$(hold_run "$sid" CLAUDE_WATCHDOG_HOLD_TTL_SECONDS=600)
   [ "$oc" = "BLOCK" ] || fail "hold-nudge-write-failure" "second attempt should still block, got $oc"
@@ -332,7 +332,7 @@ persist_run "$sid" "analysis body"
 written=$(find "$ANALYSES" -name '*.md' -maxdepth 1 | head -1)
 [ -n "$written" ] || fail "persist-filename" "no file written"
 base=$(basename "$written")
-echo "$base" | grep -Eq "^${sid}-[0-9]{8}T[0-9]{6}Z\.md$" \
+grep -Eq "^${sid}-[0-9]{8}T[0-9]{6}Z\.md$" <<<"$base" \
   || fail "persist-filename" "unexpected filename '$base'"
 pass "persist-filename-format"
 
@@ -347,7 +347,7 @@ done
 persist_run "$sid" "newest analysis"
 count=$(find "$ANALYSES" -name '*.md' | wc -l | tr -d ' ')
 [ "$count" -eq 20 ] || fail "persist-cap" "expected 20 files, got $count"
-find "$ANALYSES" -name "${sid}-*.md" | grep -q . || fail "persist-cap" "the file just written was pruned"
+grep -q . < <(find "$ANALYSES" -name "${sid}-*.md") || fail "persist-cap" "the file just written was pruned"
 for i in 1 2 3; do
   f=$(printf '%s/prior-%02d-20240101T000000Z.md' "$ANALYSES" "$i")
   [ ! -e "$f" ] || fail "persist-cap-oldest" "oldest file $i survived the cap"
@@ -363,7 +363,7 @@ run_persist "$(jq -n --arg sid "$sid" --arg msg "$huge" \
   '{session_id:$sid, agent_type:"session-analyzer", last_assistant_message:$msg}')" \
   "CLAUDE_WATCHDOG_TMP=$GTMP" "CLAUDE_WATCHDOG_ANALYSES_DIR=$ANALYSES" "CLAUDE_WATCHDOG_LOG=$LOG"
 [ "$PERSIST_RC" -eq 0 ] || fail "persist-stdin-cap" "expected a clean exit, got $PERSIST_RC"
-find "$ANALYSES" -name "${sid}-*.md" | grep -q . && fail "persist-stdin-cap" "wrote a file from a truncated payload"
+grep -q . < <(find "$ANALYSES" -name "${sid}-*.md") && fail "persist-stdin-cap" "wrote a file from a truncated payload"
 grep -q "ERROR: unexpected failure" "$LOG" || { cat "$LOG"; fail "persist-stdin-cap" "truncated payload was not logged as a failure"; }
 pass "persist-stdin-128kb-cap"
 

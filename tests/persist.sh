@@ -22,7 +22,7 @@ grep -q "### Goals" "$out" || fail "analyzer-content" "file missing content"
 pass "analyzer-writes"
 
 # --- Test 1b: save path is echoed to stdout so the user sees where it landed ---
-echo "$PERSIST_OUT" | grep -q "Analysis saved to: $out" || fail "save-path-echoed" "stdout missing save path"
+grep -q "Analysis saved to: $out" <<<"$PERSIST_OUT" || fail "save-path-echoed" "stdout missing save path"
 pass "save-path-echoed"
 
 # --- Test 2: other subagent types are ignored ---
@@ -124,7 +124,7 @@ run_persist "$(stop_payload "$sid10" "" "$tp10")"
 out=$(session_files "$sid10")
 [ -n "$out" ] || fail "handback-only" "no analysis file written"
 grep -q "Handed back directly." "$out" || fail "handback-only" "file missing handback content"
-echo "$PERSIST_OUT" | grep -q "Analysis saved to: $out" || fail "handback-only" "stdout missing save path"
+grep -q "Analysis saved to: $out" <<<"$PERSIST_OUT" || fail "handback-only" "stdout missing save path"
 pass "handback-only-persisted"
 
 # --- Test 11: text turn then a different handback keeps one file, holding the handback ---

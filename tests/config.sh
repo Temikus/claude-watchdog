@@ -107,7 +107,7 @@ printf '%s\n' "$(iso_now)" > "$GSESSIONS/pending-${sid}"
 run_hold "$(jq -n --arg s "$sid" '{session_id:$s}')" \
   CLAUDE_WATCHDOG_HOLD_INPUT=1 CLAUDE_WATCHDOG_TMP="$GTMP" CLAUDE_WATCHDOG_LOG="$LOG" \
   CLAUDE_WATCHDOG_HOLD_TTL_SECONDS=abc
-echo "$HOLD_OUT" | grep -q '"decision":"block"' || fail "hold-ttl-nan" "expected block, got '$HOLD_OUT'"
+grep -q '"decision":"block"' <<<"$HOLD_OUT" || fail "hold-ttl-nan" "expected block, got '$HOLD_OUT'"
 grep -q "CONFIG: CLAUDE_WATCHDOG_HOLD_TTL_SECONDS='abc' is not a number, using default 240" "$LOG" \
   || fail "hold-ttl-nan-log" "no CONFIG warning logged"
 rm -f "$GSESSIONS/pending-${sid}"

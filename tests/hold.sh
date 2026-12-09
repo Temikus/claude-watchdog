@@ -32,8 +32,8 @@ pass "no-sentinel-allows"
 sid3="hold-t3-$$"
 printf '%s\n' "$(iso_now)" > "$SESSIONS/pending-${sid3}"
 run_hold "$(mk_payload "$sid3")" CLAUDE_WATCHDOG_HOLD_INPUT=1
-echo "$HOLD_OUT" | grep -q '"decision":"block"' || fail "fresh-blocks" "expected decision:block, got '$HOLD_OUT'"
-sed -n '2p' "$SESSIONS/pending-${sid3}" | grep -qx 'nudged' || fail "fresh-nudged" "sentinel not marked nudged"
+grep -q '"decision":"block"' <<<"$HOLD_OUT" || fail "fresh-blocks" "expected decision:block, got '$HOLD_OUT'"
+grep -qx 'nudged' < <(sed -n '2p' "$SESSIONS/pending-${sid3}") || fail "fresh-nudged" "sentinel not marked nudged"
 grep -q "HOLD: blocked prompt" "$CLAUDE_WATCHDOG_LOG" || fail "fresh-log" "no HOLD log"
 pass "fresh-sentinel-blocks"
 

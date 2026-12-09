@@ -36,11 +36,11 @@ cat "$sessions/condensed-${session_id}.txt" 2>/dev/null || echo "(not found)"
 
 # Default protocol: analysis is signalled via a JSON `decision:block` on stdout with exit 0.
 [ "$STOP_RC" -eq 0 ] || fail "smoke-exit" "expected exit 0, got $STOP_RC"
-echo "$STOP_OUT" | grep -q '"decision":"block"' || fail "smoke-decision" "expected decision:block on stdout"
-echo "$STOP_TEXT" | grep -q 'This is the first analysis for this session.' || fail "smoke-first-analysis" "expected first-analysis marker in prompt"
+grep -q '"decision":"block"' <<<"$STOP_OUT" || fail "smoke-decision" "expected decision:block on stdout"
+grep -q 'This is the first analysis for this session.' <<<"$STOP_TEXT" || fail "smoke-first-analysis" "expected first-analysis marker in prompt"
 # /tmp/test is outside the hook cwd's project root, so it is labelled as such
 # rather than offered to the analyzer as part of the slice diff.
-echo "$STOP_TEXT" | grep -q 'Files touched outside the project root (not part of the slice diff): /tmp/test' || fail "smoke-touched-files" "expected the out-of-root touched file in prompt"
+grep -q 'Files touched outside the project root (not part of the slice diff): /tmp/test' <<<"$STOP_TEXT" || fail "smoke-touched-files" "expected the out-of-root touched file in prompt"
 # Input-hold is opt-in: the default run above must not write a pending sentinel.
 [ ! -f "$HOME/.claude/tmp/claude-watchdog/sessions/pending-${session_id}" ] || fail "smoke-pending" "pending sentinel written without opt-in"
 
@@ -50,9 +50,9 @@ wtmp="$TMPROOT/wtmp"
 payload_hold=$(stop_payload "$hold_sid" "$transcript" "$hook_cwd")
 run_stop "$payload_hold" CLAUDE_WATCHDOG_LOG="$TMPROOT/log" CLAUDE_WATCHDOG_TMP="$wtmp" \
   CLAUDE_WATCHDOG_MIN_TOOL_USES=3 CLAUDE_WATCHDOG_COOLDOWN_SECONDS=0 CLAUDE_WATCHDOG_HOLD_INPUT=1
-echo "$STOP_OUT" | grep -q '"decision":"block"' || fail "smoke-hold-trigger" "hold-enabled run should still trigger"
+grep -q '"decision":"block"' <<<"$STOP_OUT" || fail "smoke-hold-trigger" "hold-enabled run should still trigger"
 pending="$wtmp/sessions/pending-${hold_sid}"
 [ -f "$pending" ] || fail "smoke-hold-pending" "pending sentinel missing with CLAUDE_WATCHDOG_HOLD_INPUT=1"
-head -1 "$pending" | grep -qE '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?Z$' \
+grep -qE '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?Z$' < <(head -1 "$pending") \
   || fail "smoke-hold-timestamp" "pending sentinel timestamp not an ISO 8601 instant"
 echo "pending sentinel OK: $pending"

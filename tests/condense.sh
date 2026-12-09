@@ -30,7 +30,7 @@ MIDTURN_MSGS=(
 for msg in "${MIDTURN_MSGS[@]}"; do
   n=$(count_fixed "$msg")
   [ "$n" = "1" ] || { cat "$out"; fail "midturn-present" "expected 1 line containing '$msg', got $n"; }
-  grep -F "$msg" "$out" | grep -q "^USER (mid-turn): ${msg:0:12}" || { cat "$out"; fail "midturn-label" "'$msg' not labelled USER (mid-turn) from the start of the message"; }
+  grep -q "^USER (mid-turn): ${msg:0:12}" < <(grep -F "$msg" "$out") || { cat "$out"; fail "midturn-label" "'$msg' not labelled USER (mid-turn) from the start of the message"; }
 done
 pass "midturn-messages-extracted"
 
@@ -135,7 +135,7 @@ run_stop "$(stop_payload "$e2e_sid" "$FIXTURE" "$e2e_cwd")" \
   CLAUDE_WATCHDOG_LOG="$TMPROOT/hook.log" CLAUDE_WATCHDOG_TMP="$e2e_tmp" \
   CLAUDE_WATCHDOG_ANALYSES_DIR="$TMPROOT/analyses" CLAUDE_WATCHDOG_LOCAL_SESSION_STORAGE=0 \
   CLAUDE_WATCHDOG_MIN_TOOL_USES=3 CLAUDE_WATCHDOG_COOLDOWN_SECONDS=0 CLAUDE_WATCHDOG_VERBOSE=1
-echo "$STOP_OUT" | grep -q '"decision":"block"' || { cat "$TMPROOT/hook.log"; fail "e2e-trigger" "hook did not trigger"; }
+grep -q '"decision":"block"' <<<"$STOP_OUT" || { cat "$TMPROOT/hook.log"; fail "e2e-trigger" "hook did not trigger"; }
 e2e_file="$e2e_tmp/sessions/condensed-${e2e_sid}.txt"
 [ -f "$e2e_file" ] || fail "e2e-file" "condensed file not written"
 grep -qF 'USER (mid-turn): You can check ../base-infrastructure-for-services' "$e2e_file" || { cat "$e2e_file"; fail "e2e-midturn" "mid-turn message missing from hook output"; }

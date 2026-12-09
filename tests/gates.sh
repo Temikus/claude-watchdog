@@ -68,12 +68,12 @@ assert_log() {
 
 assert_out() {
   local label="$1" pattern="$2"
-  printf '%s' "$STOP_TEXT" | grep -q "$pattern" || fail "$label" "instruction missing /$pattern/"
+  grep -q "$pattern" <<<"$STOP_TEXT" || fail "$label" "instruction missing /$pattern/"
 }
 
 refute_out() {
   local label="$1" pattern="$2"
-  printf '%s' "$STOP_TEXT" | grep -q "$pattern" && fail "$label" "instruction unexpectedly matched /$pattern/"
+  grep -q "$pattern" <<<"$STOP_TEXT" && fail "$label" "instruction unexpectedly matched /$pattern/"
   return 0
 }
 
@@ -752,7 +752,7 @@ legacy_out=$(printf '%s' "$(stop_payload "$sid" "$sr_transcript" "$PROJ")" | env
 [ -z "$legacy_out" ] || fail "legacy-exit2" "expected empty stdout, got: $legacy_out"
 grep -q '^Watchdog is running checks' "$legacy_err" || fail "legacy-exit2" "status line not on stderr"
 grep -q '"decision"' "$legacy_err" && fail "legacy-exit2" "stderr should carry the bare status line, not JSON"
-brief_text "$(cat "$legacy_err")" | grep -q 'Please spawn a session-analyzer agent' \
+grep -q 'Please spawn a session-analyzer agent' < <(brief_text "$(cat "$legacy_err")") \
   || fail "legacy-exit2" "stderr does not name a brief holding the instruction"
 assert_log "legacy-exit2" "TRIGGER: injecting session-analyzer subagent request (mode=exit2)"
 pass "legacy-exit2-status-line-on-stderr"
@@ -864,7 +864,7 @@ pass "minimal-delta-never-condenses-to-empty"
 assert_utf8_clean() {
   local label="$1" f="$2"
   [ -f "$f" ] || fail "$label" "$f does not exist"
-  if jq -Rs . < "$f" | LC_ALL=C grep -q $'\xef\xbf\xbd'; then
+  if LC_ALL=C grep -q $'\xef\xbf\xbd' < <(jq -Rs . < "$f"); then
     fail "$label" "$f is invalid UTF-8 or contains U+FFFD - a character was split"
   fi
 }
