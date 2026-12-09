@@ -116,6 +116,7 @@ Then, in order:
 | # | Gate | Condition to skip | Log line |
 | --- | --- | --- | --- |
 | 1 | Disabled | `DISABLED` is `1` or `true` | `SKIP: disabled via configuration` |
+| 1a | Orchestrator | `DISABLE_IN_ORCHESTRATORS` truthy (default) and `OPENRIG_SESSION_NAME` or `RIGGED_SESSION_NAME` is non-empty (`hooks/orchestrator.mjs`). The hold, PreToolUse, and PostToolUse hooks apply the same check right after their opt-in | `SKIP: running under OpenRig (disable_in_orchestrators)` |
 | 2 | Session id | `session_id` fails `^[a-zA-Z0-9_-]+$` | `SKIP: invalid session_id format` |
 | 3 | Subagent | `event.agent_id` is truthy | `SKIP: running inside subagent/teammate (agent_id=..., agent_type=...)` |
 | 4 | Stop reason | `stop_reason !== 'end_turn'` | `SKIP: stop_reason is '<x>', not 'end_turn'` |
@@ -218,6 +219,7 @@ blocks.
 | # | Gate | Condition to allow |
 | --- | --- | --- |
 | 1 | Opt-in | `ENFORCE_SUBAGENT_MODEL` is not `1`/`true`. Checked before stdin is read, so the hook is a bare process spawn when off |
+| 1a | Orchestrator | an orchestrator seat with `DISABLE_IN_ORCHESTRATORS` on (see Stop gate 1a) |
 | 2 | Tool name | `tool_name` is neither `Task` nor `Agent` |
 | 3 | Dispatch shape | `tool_input.subagent_type` is empty, **or** `tool_input.model` is non-empty |
 | 4 | Path safety | `subagent_type` contains `/` or starts with `.` |
@@ -272,6 +274,7 @@ Every other `cfg()` call site is **[UNTESTED]** for precedence.
 | Setting | Watchdog var | Plugin option var | Default | Parsed as |
 | --- | --- | --- | --- | --- |
 | Disabled | `CLAUDE_WATCHDOG_DISABLED` | `CLAUDE_PLUGIN_OPTION_DISABLED` | `0` | bool |
+| Disable in orchestrators | `CLAUDE_WATCHDOG_DISABLE_IN_ORCHESTRATORS` | `CLAUDE_PLUGIN_OPTION_DISABLE_IN_ORCHESTRATORS` | `1` | bool |
 | Minimum tool uses | `CLAUDE_WATCHDOG_MIN_TOOL_USES` | `CLAUDE_PLUGIN_OPTION_MIN_TOOL_USES` | `15` | int |
 | Condensed byte cap | `CLAUDE_WATCHDOG_MAX_BYTES` | `CLAUDE_PLUGIN_OPTION_MAX_TRANSCRIPT_BYTES` | `51200` | int |
 | Cooldown seconds | `CLAUDE_WATCHDOG_COOLDOWN_SECONDS` | `CLAUDE_PLUGIN_OPTION_COOLDOWN_SECONDS` | `600` | int |

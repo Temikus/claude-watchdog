@@ -73,6 +73,10 @@ enforce "$(mk_payload Agent pinned)" CLAUDE_WATCHDOG_ENFORCE_SUBAGENT_MODEL=1
 grep -q "BLOCK: 'pinned' pinned to opus" "$LOG" || fail "pinned-blocks-log" "no BLOCK log line"
 pass "pinned-blocks"
 
+# --- Test 3b: same dispatch in an OpenRig seat -> allow ---
+enforce "$(mk_payload Agent pinned)" CLAUDE_WATCHDOG_ENFORCE_SUBAGENT_MODEL=1 OPENRIG_SESSION_NAME=lead@rig
+allow "orchestrator-seat-allows"
+
 # --- Test 4: Task is enforced the same as Agent ---
 enforce "$(mk_payload Task pinned)" CLAUDE_WATCHDOG_ENFORCE_SUBAGENT_MODEL=1
 [ "$ENFORCE_RC" -eq 2 ] || fail "task-blocks" "expected exit 2, got $ENFORCE_RC"

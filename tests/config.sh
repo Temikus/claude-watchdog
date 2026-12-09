@@ -323,4 +323,44 @@ m=$(mode_of "$LOG")
 [ "$m" = "600" ] || fail "perm-persist-log" "$LOG is $m, expected 600"
 pass "permissions-persist-analyses-0700-0600"
 
+# ---------------------------------------------------------------------------
+# disable_in_orchestrators: on by default, keyed on the variable each
+# orchestrator sets in its seats.
+# ---------------------------------------------------------------------------
+
+# --- Test 18: an OpenRig seat skips the Stop hook by default ---
+for var in OPENRIG_SESSION_NAME RIGGED_SESSION_NAME; do
+  new_log
+  out=$(stop_run "cfg-orch-$$-$var" "$TMPROOT" "$var=lead@rig")
+  [ "$out" = SKIP ] || fail "orch-skip-$var" "expected SKIP, got $out"
+  grep -q "SKIP: running under OpenRig" "$LOG" || fail "orch-skip-$var-log" "no SKIP log line"
+done
+pass "orchestrator-openrig-skips"
+
+# --- Test 19: the option off, by either name, runs the hook in a seat ---
+for opt in CLAUDE_WATCHDOG_DISABLE_IN_ORCHESTRATORS=0 CLAUDE_PLUGIN_OPTION_DISABLE_IN_ORCHESTRATORS=false; do
+  new_log
+  out=$(stop_run "cfg-orch-off-$$-${opt%%=*}" "$TMPROOT" OPENRIG_SESSION_NAME=lead@rig "$opt")
+  [ "$out" = BLOCK ] || fail "orch-off" "$opt: expected BLOCK, got $out"
+done
+pass "orchestrator-option-off-runs"
+
+# --- Test 20: an empty variable is not a seat ---
+new_log
+out=$(stop_run "cfg-orch-empty-$$" "$TMPROOT" OPENRIG_SESSION_NAME=)
+[ "$out" = BLOCK ] || fail "orch-empty" "expected BLOCK, got $out"
+pass "orchestrator-empty-var-ignored"
+
+# --- Test 21: the hold hook does not hold input in a seat ---
+new_log
+mkdir -p "$GSESSIONS"
+sid="cfg-orch-hold-$$"
+printf '%s\n' "$(iso_now)" > "$GSESSIONS/pending-${sid}"
+run_hold "$(jq -n --arg s "$sid" '{session_id:$s}')" \
+  CLAUDE_WATCHDOG_HOLD_INPUT=1 CLAUDE_WATCHDOG_TMP="$GTMP" CLAUDE_WATCHDOG_LOG="$LOG" \
+  OPENRIG_SESSION_NAME=lead@rig
+grep -q '"decision":"block"' <<<"$HOLD_OUT" && fail "orch-hold" "held input in a seat"
+rm -f "$GSESSIONS/pending-${sid}"
+pass "orchestrator-hold-skips"
+
 echo "--- all config tests passed ---"

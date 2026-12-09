@@ -14,6 +14,7 @@ import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { homedir } from 'node:os';
 import { dumpEvent } from './dump-events.mjs';
+import { skippingOrchestrator } from './orchestrator.mjs';
 
 process.umask(0o077);
 
@@ -121,6 +122,7 @@ function clean(body, url) {
 
 try {
   if (ENABLED !== '1' && ENABLED !== 'true') process.exit(0);
+  if (skippingOrchestrator()) process.exit(0);
 
   mkdirSync(dirname(LOG_FILE), { recursive: true });
   for (const w of CONFIG_WARNINGS) log(w);

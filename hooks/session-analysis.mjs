@@ -9,6 +9,7 @@ import { homedir } from 'node:os';
 import { slice, lastUuid } from './cursor-slice.mjs';
 import { extractTranscript, condense, counts } from './condense.mjs';
 import { dumpEvent } from './dump-events.mjs';
+import { skippingOrchestrator } from './orchestrator.mjs';
 
 // Everything this hook creates - the log, the sessions dirs, the delta, the
 // marker, the condensed transcript, the persisted analyses - carries session
@@ -464,6 +465,12 @@ try {
   const disabled = cfg('CLAUDE_WATCHDOG_DISABLED', 'CLAUDE_PLUGIN_OPTION_DISABLED', '0');
   if (disabled === '1' || disabled === 'true') {
     log('SKIP: disabled via configuration');
+    process.exit(0);
+  }
+
+  const orchestrator = skippingOrchestrator();
+  if (orchestrator) {
+    log(`SKIP: running under ${orchestrator} (disable_in_orchestrators)`);
     process.exit(0);
   }
 

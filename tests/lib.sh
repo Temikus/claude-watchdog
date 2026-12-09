@@ -26,6 +26,9 @@ done < <(env)
 # The Stop hook picks its output channel from AI_AGENT, which is set when the
 # suite runs inside Claude Code. Tests that need it pass it explicitly.
 unset AI_AGENT
+# Every hook skips itself inside an orchestrator seat. Tests that need one set
+# the variable explicitly.
+unset OPENRIG_SESSION_NAME RIGGED_SESSION_NAME
 
 : "${HOOK_STOP:=node hooks/session-analysis.mjs}"
 : "${HOOK_HOLD:=node hooks/hold-input.mjs}"

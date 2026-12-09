@@ -9,6 +9,7 @@ import { readFileSync, appendFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { homedir } from 'node:os';
 import { dumpEvent } from './dump-events.mjs';
+import { skippingOrchestrator } from './orchestrator.mjs';
 
 process.umask(0o077);
 
@@ -59,6 +60,7 @@ function readAgentFile(subagentType) {
 try {
   if (ENFORCE !== '1' && ENFORCE !== 'true') process.exit(0);
   if (FORCED) process.exit(0);
+  if (skippingOrchestrator()) process.exit(0);
 
   mkdirSync(dirname(LOG_FILE), { recursive: true });
 

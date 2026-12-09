@@ -78,6 +78,7 @@ Stop hook feedback: Watchdog is running checks… Use the Read tool on '<project
 Only when **all** of these are true — otherwise it exits silently and Claude stops normally:
 
 - Watchdog is not disabled (via plugin config or `CLAUDE_WATCHDOG_DISABLED=1`)
+- The session is not an orchestrator seat (see **Disable in orchestrator seats** below)
 - The event carries a well-formed `session_id`
 - The Stop is not a subagent's or teammate's (`agent_id` is absent)
 - `stop_reason == "end_turn"` (skips compaction, tool_use pauses, max_tokens cutoffs)
@@ -105,6 +106,7 @@ with `/plugin configure claude-watchdog`:
 | Setting | Default | Purpose |
 | --- | --- | --- |
 | Disable watchdog | `false` | Set to `true` to disable automatic session analysis |
+| Disable in orchestrator seats | `true` | Turn every watchdog hook off (analysis, self-check, input hold, model enforcement, review wake-ups) in a session launched by an agent orchestrator, since its seats run unattended. Detects [OpenRig](https://openrig.dev) by `OPENRIG_SESSION_NAME` (or the older `RIGGED_SESSION_NAME`). `/analyze-session` still works when run by hand |
 | Minimum tool calls | `15` | Skip analysis if the session delta has fewer tool calls than this |
 | Cooldown (seconds) | `600` | Minimum seconds between analyses for the same session. Set to `0` to disable |
 | Enable verbose mode | `false` | Prepend a diagnostics header to every condensed transcript and add truncation notices |
@@ -127,6 +129,7 @@ take priority over the plugin config. Set these in your shell profile or
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `CLAUDE_WATCHDOG_DISABLED` | `0` | Set to `1` to disable the hook globally |
+| `CLAUDE_WATCHDOG_DISABLE_IN_ORCHESTRATORS` | `1` | Set to `0` to keep the watchdog on in orchestrator seats |
 | `CLAUDE_WATCHDOG_MIN_TOOL_USES` | `15` | Override minimum tool calls threshold |
 | `CLAUDE_WATCHDOG_INCLUDE_RULES` | `1` | Set to `0` to stop passing `CLAUDE.md` / `.claude/rules/**/*.md` paths to the analyzer |
 | `CLAUDE_WATCHDOG_COOLDOWN_SECONDS` | `600` | Override cooldown between analyses |
