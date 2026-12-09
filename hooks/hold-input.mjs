@@ -11,6 +11,7 @@ import { readFileSync, writeFileSync, appendFileSync, mkdirSync, unlinkSync, exi
 import { dirname, join } from 'node:path';
 import { homedir } from 'node:os';
 import { dumpEvent } from './dump-events.mjs';
+import { skippingOrchestrator } from './orchestrator.mjs';
 
 // The log and the pending sentinel both name the session; keep them owner-only
 // regardless of the caller's umask.
@@ -45,6 +46,7 @@ function log(msg) {
 
 try {
   if (HOLD_INPUT !== '1' && HOLD_INPUT !== 'true') process.exit(0);
+  if (skippingOrchestrator()) process.exit(0);
 
   mkdirSync(dirname(LOG_FILE), { recursive: true });
   for (const w of CONFIG_WARNINGS) log(w);

@@ -114,6 +114,13 @@ silent "default-off"
 [ -z "$(calls)" ] || fail "default-off" "gh was called: $(calls)"
 pass "default-off"
 
+# --- Test 1b: enabled, but in an OpenRig seat -> never touches gh ---
+new_gh
+await 'git push' OPENRIG_SESSION_NAME=lead@rig
+silent "orchestrator-seat"
+[ -z "$(calls)" ] || fail "orchestrator-seat" "gh was called: $(calls)"
+pass "orchestrator-seat-skips"
+
 # --- Test 2: a command that neither pushes nor opens a PR -> no gh ---
 new_gh
 for cmd in 'git status' 'git log --oneline' 'gh pr view 7' 'echo pushed'; do

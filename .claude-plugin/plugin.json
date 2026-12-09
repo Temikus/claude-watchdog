@@ -23,6 +23,12 @@
       "description": "Set to true to disable automatic session analysis",
       "default": false
     },
+    "disable_in_orchestrators": {
+      "type": "boolean",
+      "title": "Disable in orchestrator seats",
+      "description": "Turn every watchdog hook off in a session launched by an agent orchestrator, whose seats run unattended. Detects OpenRig (OPENRIG_SESSION_NAME). Default is true",
+      "default": true
+    },
     "min_tool_uses": {
       "type": "number",
       "title": "Minimum tool calls",
